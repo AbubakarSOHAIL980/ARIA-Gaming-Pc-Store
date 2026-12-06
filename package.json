@@ -1,0 +1,9 @@
+{
+  "name": "aria-gaming-pc-store",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev-server.mjs",
+    "test": "node lib/match.test.mjs"
+  }
+}
