@@ -36,37 +36,27 @@ th{color:var(--mu);font-size:12px;white-space:nowrap}
 .pill{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700}
 .ok{background:var(--gw);color:var(--gt)}.low{background:var(--aw);color:var(--at)}.out{background:var(--rw);color:var(--rt)}.new{background:var(--bw);color:var(--bt)}
 .err{color:var(--rt);min-height:1.2em}
-#lg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(800px 420px at 70% 40%,#1B2142,#070A14);padding:16px}
-#lg .card{width:min(400px,100%);padding:28px}
-#lg h1{margin:0;font-size:42px}#lg input{width:100%;margin-top:4px}
 #call{position:fixed;inset:0;background:rgba(7,10,19,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
 #call .card{width:min(640px,100%);max-height:90vh;overflow:auto}
 .who{font-size:12px;color:var(--mu)}
 .line{margin:8px 0;padding:8px 12px;border-radius:10px;background:#0c1224}
 .line.agent{border:1px solid #2a2458}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#E7EBF6;color:#10131c;padding:10px 16px;border-radius:8px;display:none}
-@media(max-width:800px){#sb{display:none}.wrap,.top{padding-left:14px;padding-right:14px}}
+@media(max-width:800px){
+  .shell{flex-direction:column}
+  #sb{width:auto;flex-direction:row;align-items:center;gap:8px;padding:12px 14px;border-right:0;border-bottom:1px solid rgba(255,255,255,.06)}
+  #nav{flex-direction:row;flex-wrap:wrap}
+  .wrap,.top{padding-left:14px;padding-right:14px}
+}
 </style>
 </head>
 <body>
-<div id="lg"><form class="card" id="login">
-  <h1>ARIA</h1>
-  <p class="who">Gaming PC shop</p>
-  <label>Username<br><input id="lu" autocomplete="username" value="owner"></label>
-  <label style="display:block;margin-top:10px">Password<br><input id="lp" type="password" autocomplete="current-password" value="12345678"></label>
-  <p class="err" id="le"></p>
-  <button class="b p" style="width:100%" type="submit">Log in</button>
-  <p class="who">Demo logins: owner or customer, password 12345678</p>
-</form></div>
-<div class="shell" id="app" hidden>
+<div class="shell" id="app">
   <aside id="sb"><div class="brand">ARIA</div><nav id="nav"></nav></aside>
   <div class="main">
     <header class="top">
-      <button class="b" id="menu" hidden>Menu</button>
       <span class="sp"></span>
       <button class="b p" id="talk">Talk to ARIA</button>
-      <span class="pill new" id="who"></span>
-      <button class="b" id="out">Log out</button>
     </header>
     <div class="wrap">
       <h2 id="ttl"></h2>
@@ -91,9 +81,8 @@ th{color:var(--mu);font-size:12px;white-space:nowrap}
 <div id="toast" role="status"></div>
 <script type="module">
 const $ = (s) => document.querySelector(s);
-const USERS = { owner: '12345678', customer: '12345678' };
 const NAV = [['home','Overview'],['stock','Stock'],['orders','Orders'],['requests','Requests']];
-let user = '', view = 'home', data = null, q = '', cat = 'All', call = null, muted = false;
+let view = 'home', data = null, q = '', cat = 'All', call = null, muted = false;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rs = (n) => 'PKR ' + Number(n || 0).toLocaleString('en-US');
@@ -105,32 +94,7 @@ const pill = (status) => {
 };
 const table = (heads, rows) => `<div class="tw"><table><tr>${heads.map((h) => `<th>${h}</th>`).join('')}</tr>${rows.length ? rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${heads.length}">Nothing here yet.</td></tr>`}</table></div>`;
 
-function enter(name) {
-  user = name;
-  sessionStorage.setItem('aria.user', name);
-  $('#lg').hidden = true;
-  $('#app').hidden = false;
-  $('#who').textContent = name === 'owner' ? 'Owner' : 'Customer';
-  $('#sb').hidden = name !== 'owner';
-  view = name === 'owner' ? 'home' : 'callhome';
-  load();
-}
-function leave() {
-  user = '';
-  sessionStorage.removeItem('aria.user');
-  $('#app').hidden = true;
-  $('#lg').hidden = false;
-}
-$('#login').onsubmit = (e) => {
-  e.preventDefault();
-  const name = $('#lu').value.trim().toLowerCase();
-  if (USERS[name] && $('#lp').value === USERS[name]) { $('#le').textContent = ''; enter(name); }
-  else $('#le').textContent = 'Use owner or customer, password 12345678.';
-};
-$('#out').onclick = leave;
-
 async function load() {
-  if (user !== 'owner') { draw(); return; }
   $('#banner').textContent = '';
   try {
     const [inv, orders, requests] = await Promise.all([
@@ -148,14 +112,6 @@ async function load() {
 }
 
 function draw() {
-  if (user !== 'owner') {
-    $('#ttl').textContent = 'Talk to ARIA';
-    $('#sub').textContent = 'Ask what is in stock, place a part order, or describe a PC that needs a person.';
-    $('#nav').innerHTML = '';
-    $('#v').innerHTML = `<div class="card"><p>ARIA checks the shop inventory while you talk. A repair or anything that needs a person is saved for the shop to call you back.</p><button class="b p" id="talk2">Talk to ARIA</button></div>`;
-    $('#talk2').onclick = openCall;
-    return;
-  }
   const meta = { home: ['Overview','What needs attention today'], stock: ['Stock','Live inventory from the shop sheet'], orders: ['Orders','Purchases ARIA saved'], requests: ['Requests','Repairs and calls that need a person'] };
   $('#ttl').textContent = meta[view][0];
   $('#sub').textContent = meta[view][1];
@@ -245,12 +201,12 @@ $('#cstart').onclick = async () => {
           $('#cstart').disabled = !ended && status !== 'idle';
           $('#cend').disabled = !live && status !== 'connecting';
           $('#cmute').disabled = !live;
-          if (ended) {
+            if (ended) {
             if (!$('#cerr').textContent) setCallStatus('Ended', 'low');
             $('#cstart').disabled = false;
             $('#cmute').disabled = true;
             $('#cend').disabled = true;
-            if (user === 'owner') load();
+            load();
           }
         },
         onTranscript: (items) => {
@@ -276,11 +232,10 @@ $('#cstart').onclick = async () => {
     $('#cstart').disabled = false;
   }
 };
-$('#cend').onclick = async () => { if (call) { await call.end(); call = null; } setCallStatus('Ended', 'low'); $('#cstart').disabled = false; $('#cmute').disabled = true; $('#cend').disabled = true; if (user === 'owner') load(); };
+$('#cend').onclick = async () => { if (call) { await call.end(); call = null; } setCallStatus('Ended', 'low'); $('#cstart').disabled = false; $('#cmute').disabled = true; $('#cend').disabled = true; load(); };
 $('#cmute').onclick = () => { if (!call) return; muted = !muted; if (muted) call.mute(); else call.unmute(); $('#cmute').textContent = muted ? 'Unmute' : 'Mute'; };
 
-const saved = sessionStorage.getItem('aria.user');
-if (USERS[saved]) enter(saved);
+load();
 </script>
 </body>
 </html>
