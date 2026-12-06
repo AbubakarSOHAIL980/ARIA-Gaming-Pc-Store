@@ -147,7 +147,7 @@ function stock() {
   const needle = q.toLowerCase();
   const list = data.items.filter((i) => (cat === 'All' || i.category === cat) && (i.name + i.sku + i.brand + i.category).toLowerCase().includes(needle));
   return `<div class="row" style="margin-bottom:12px"><input id="q" placeholder="Search name, SKU, or brand"><select id="cat">${cats.map((c) => `<option ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><span class="who">${list.length} shown</span></div>`
-    + table(['SKU','Product','Type','Price','Qty','Status'], list.slice(0, 40).map((i) => [esc(i.sku), esc(i.name), esc(i.category), rs(i.price_pkr), i.qty, pill(i.status)]));
+    + table(['SKU','Product','Type','Price','Qty','Status'], list.map((i) => [esc(i.sku), esc(i.name), esc(i.category), rs(i.price_pkr), i.qty, pill(i.status)]));
 }
 function ordersTable(rows) {
   return table(['When','Customer','Phone','Product','Qty','Price','Status'], rows.map((o) => [esc(o.time ? new Date(o.time).toLocaleString() : ''), esc(o.customer), esc(o.phone), esc(o.product), esc(o.qty), rs(o.price), pill(o.status)]));
